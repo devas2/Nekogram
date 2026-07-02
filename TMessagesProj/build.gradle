@@ -141,7 +141,9 @@ android {
 
     externalNativeBuild {
         cmake {
-            version '4.0.0+'
+            // SDK-bundled 3.22.1 still ships AndroidNdkModules.cmake (removed in CMake 3.25),
+            // which this project's CMakeLists.txt depends on. Do not bump to 4.0+.
+            version '3.22.1'
         }
     }
 
@@ -150,7 +152,13 @@ android {
             cmake {
                 arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-23', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
                 System.getenv("PATH").split(File.pathSeparator).any { path ->
-                    var file = Paths.get("${path}${File.separator}ccache${if (OperatingSystem.current().windows) ".exe" else ""}").toFile()
+                    def file
+                    try {
+                        file = Paths.get("${path}${File.separator}ccache${if (OperatingSystem.current().windows) ".exe" else ""}").toFile()
+                    } catch (Exception ignored) {
+                        // skip PATH entries with illegal characters (e.g. non-ASCII names)
+                        return false
+                    }
                     if (file.exists()) {
                         println("Using ccache ${file.getAbsolutePath()}")
                         arguments += "-DANDROID_CCACHE=${file.getAbsolutePath()}"
